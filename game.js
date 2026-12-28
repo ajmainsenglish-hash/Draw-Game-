@@ -4,7 +4,7 @@ const DEF={rounds:3,time:80,choices:3,hints:2,lang:'en',custom:'',only:false};
 let me=null,list=[],ready=false,S={phase:'lobby',set:Object.assign({},DEF),scores:{},chat:[],solved:{},gain:{},cr:0};
 let priv={w:'',ch:[],rev:[]},tm=null,seq=0,all=[],known={};
 let word=null,wKey=-1,myCh=[],myChK=-1;
-const ids=()=>list.map(p=>p.id),owner=()=>list.find(p=>p.role==='OWNER'),isO=()=>!!me&&me.role==='OWNER';
+const ids=()=>[...new Set([...list.map(p=>p.id),...(me?[me.id]:[])])],owner=()=>list.find(p=>p.role==='OWNER'),isO=()=>!!me&&me.role==='OWNER';
 const isD=()=>!!me&&S.drawer===me.id&&(S.phase==='play'||S.phase==='choose');
 const key=()=>S.round*100+S.ti;
 const shuf=a=>a.slice().sort(()=>Math.random()-.5);

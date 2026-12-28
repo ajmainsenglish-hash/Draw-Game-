@@ -1,6 +1,8 @@
 const cv=$('cv'),cx=cv.getContext('2d');
+const PAL=['e6194b','3cb44b','f58231','4363d8','911eb4','0097a7','d81b60','7cb342','f4511e','6d4c41','00897b','5e35b1'];
 let col='#000000',sz=4,last=null,buf=[],lastN=0,lastCR=-1,plKey='';
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function pc(id){let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return PAL[h%PAL.length]}
 function clr(){cx.fillStyle='#fff';cx.fillRect(0,0,800,600)}
 function seg(a){cx.strokeStyle=String(a[4]);cx.lineWidth=+a[5]||4;cx.lineCap='round';cx.beginPath();cx.moveTo(a[0]*800,a[1]*600);cx.lineTo(a[2]*800,a[3]*600);cx.stroke()}
 clr();
@@ -15,7 +17,7 @@ function setC(c){col=c}
 function setS(n){sz=+n}
 function clearAll(){clr();if(isO())all=[];bc({type:'CLEAR'})}
 
-function nm(id,c){return `<iframe class='nm' src='${P}/external-app-client.html?type=name&id=${id}&color=${c||'%23222222'}&fontSize=14px&fontWeight=bold' sandbox='allow-scripts allow-same-origin'></iframe>`}
+function nm(id,c){return `<iframe class='nm' src='${P}/external-app-client.html?type=name&id=${id}&color=%23${c||pc(id)}&fontSize=14px&fontWeight=bold' sandbox='allow-scripts allow-same-origin'></iframe>`}
 function av(id){return `<iframe class='av' src='${P}/external-app-client.html?type=avatar&id=${id}' sandbox='allow-scripts allow-same-origin'></iframe>`}
 function sorted(){return ids().sort((a,b)=>(S.scores[b]||0)-(S.scores[a]||0))}
 function wordVisible(){return word!==null&&wKey===key()&&(isD()||S.solved[me.id])}
@@ -36,8 +38,8 @@ function updTop(){
 function line(t,cls){const l=$('cl');l.insertAdjacentHTML('beforeend',`<div class='ln ${cls||''}'>${t}</div>`);l.scrollTop=l.scrollHeight}
 function near(){line('Your guess is close!','near')}
 function chatLine(c){
- if(c.k==='ok')return ['ok',`${nm(c.id,'%231a9a1a')} guessed the word!`];
- if(c.k==='draw')return ['info',`${nm(c.id,'%231b4bd1')} is drawing now!`];
+ if(c.k==='ok')return ['ok',`${nm(c.id,'1a9a1a')} guessed the word!`];
+ if(c.k==='draw')return ['info',`${nm(c.id,'1b4bd1')} is drawing now!`];
  if(c.k==='word')return ['info',`The word was '${esc(c.w)}'`];
  return [c.sol?'sol':'',`${nm(c.id)}: ${esc(c.t)}`];
 }
@@ -52,7 +54,7 @@ function syncChat(){
 function renderPlayers(){
  const a=sorted(),k=JSON.stringify([a.map(x=>[x,S.scores[x]||0]),S.drawer,S.solved,S.phase]);
  if(k===plKey)return;plKey=k;
- $('pl').innerHTML=a.map((id,i)=>`<div class='pr ${S.solved[id]?'ok':''}'><b>#${i+1}</b><div class='pi'>${nm(id)}<div>${S.scores[id]||0} points${id===me.id?' (You)':''}${S.drawer===id&&S.phase==='play'?' ✏️':''}</div></div>${av(id)}</div>`).join('');
+ $('pl').innerHTML=a.map((id,i)=>`<div class='pr ${S.solved[id]?'ok':''}' style='border-left-color:#${pc(id)};background:#${pc(id)}22'><b>#${i+1}</b><div class='pi'>${nm(id)}<div>${S.scores[id]||0} points${id===me.id?' (You)':''}${S.drawer===id&&S.phase==='play'?' ✏️':''}</div></div>${av(id)}</div>`).join('');
 }
 function sel(k,opts){return `<select data-k='${k}' onchange='setOpt(this)' ${isO()?'':'disabled'}>`+opts.map(o=>`<option value='${o[0]}' ${String(S.set[k])===String(o[0])?'selected':''}>${o[1]}</option>`).join('')+'</select>'}
 function setOpt(el){
@@ -60,7 +62,8 @@ function setOpt(el){
  S.set[k]=el.type==='checkbox'?el.checked:(k==='lang'||k==='custom')?el.value:+el.value;push();
 }
 function lobbyHTML(){
- return `<div class='lb'><h2>Game settings</h2><div class='grid2'><label>Rounds${sel('rounds',[2,3,4,5,6,8,10].map(x=>[x,x]))}</label><label>Draw time${sel('time',[30,45,60,80,100,120,150,180].map(x=>[x,x+'s']))}</label><label>Word choices${sel('choices',[1,2,3,4,5].map(x=>[x,x]))}</label><label>Hints${sel('hints',[0,1,2,3,4].map(x=>[x,x]))}</label><label>Word language${sel('lang',[['en','English'],['bn','Bangla'],['both','Both']])}</label></div><label>Custom words, comma separated<textarea rows='2' data-k='custom' onchange='setOpt(this)' ${isO()?'':'disabled'}>${esc(S.set.custom)}</textarea></label><label><input type='checkbox' data-k='only' onchange='setOpt(this)' ${S.set.only?'checked':''} ${isO()?'':'disabled'}> Use only my custom words</label><p>${list.length} player(s) here. You need at least 2.</p>${isO()?`<button class='go' onclick='startGame()' ${list.length<2?'disabled':''}>Start game!</button>`:'<p>Waiting for the host to start...</p>'}</div>`;
+ const n=ids().length;
+ return `<div class='lb'><h2>Game settings</h2><div class='grid2'><label>Rounds${sel('rounds',[2,3,4,5,6,8,10].map(x=>[x,x]))}</label><label>Draw time${sel('time',[30,45,60,80,100,120,150,180].map(x=>[x,x+'s']))}</label><label>Word choices${sel('choices',[1,2,3,4,5].map(x=>[x,x]))}</label><label>Hints${sel('hints',[0,1,2,3,4].map(x=>[x,x]))}</label><label>Word language${sel('lang',[['en','English'],['bn','Bangla'],['both','Both']])}</label></div><label>Custom words, comma separated<textarea rows='2' data-k='custom' onchange='setOpt(this)' ${isO()?'':'disabled'}>${esc(S.set.custom)}</textarea></label><label><input type='checkbox' data-k='only' onchange='setOpt(this)' ${S.set.only?'checked':''} ${isO()?'':'disabled'}> Use only my custom words</label><div class='chips'>${ids().map(id=>`<span class='chip'>${nm(id,'ffffff')}</span>`).join('')}</div><p>${n} player(s) here. You need at least 2.</p>${isO()?`<button class='go' onclick='startGame()' ${n<2?'disabled':''}>Start game!</button>`:'<p>Waiting for the host to start...</p>'}</div>`;
 }
 function pick(w){if(isO())choose(w);else tx(owner().id,{type:'PICK',w:w})}
 function renderOv(){
@@ -68,10 +71,10 @@ function renderOv(){
  o.className='ov';
  if(p==='lobby'){h=lobbyHTML();o.className='ov solid'}
  else if(p==='choose'){
-  h=(isD()&&myChK===key())?`<h2>Choose a word</h2><div>${myCh.map(w=>`<button class='wb' data-w='${esc(w)}' onclick='pick(this.dataset.w)'>${esc(w)}</button>`).join('')}</div><p>Time left: <b id='ovt'>${S.left}</b></p>`:`<h2>${nm(S.drawer,'%23ffffff')} is choosing a word!</h2><div style='font-size:46px'>🎨</div>`;
+  h=(isD()&&myChK===key())?`<h2>Choose a word</h2><div>${myCh.map(w=>`<button class='wb' data-w='${esc(w)}' onclick='pick(this.dataset.w)'>${esc(w)}</button>`).join('')}</div><p>Time left: <b id='ovt'>${S.left}</b></p>`:`<h2>${nm(S.drawer,'ffffff')} is choosing a word!</h2><div style='font-size:46px'>🎨</div>`;
  }
- else if(p==='reveal'){h=`<h2>The word was <u>${esc(S.word)}</u></h2>`+Object.keys(S.gain).map(id=>`<div>${nm(id,'%23ffffff')} +${S.gain[id]}</div>`).join('')}
- else if(p==='end'){h=`<h1>Game over!</h1>`+sorted().slice(0,3).map((id,i)=>`<div>#${i+1} ${nm(id,'%23ffffff')} ${S.scores[id]||0} points</div>`).join('')+(isO()?`<button class='go' onclick='again()'>Play again</button>`:'<p>Waiting for the host...</p>')}
+ else if(p==='reveal'){h=`<h2>The word was <u>${esc(S.word)}</u></h2>`+Object.keys(S.gain).map(id=>`<div>${nm(id,'ffffff')} +${S.gain[id]}</div>`).join('')}
+ else if(p==='end'){h=`<h1>Game over!</h1>`+sorted().slice(0,3).map((id,i)=>`<div>#${i+1} ${nm(id,'ffffff')} ${S.scores[id]||0} points</div>`).join('')+(isO()?`<button class='go' onclick='again()'>Play again</button>`:'<p>Waiting for the host...</p>')}
  else show=false;
  o.innerHTML=h;o.style.display=show?'flex':'none';
 }
